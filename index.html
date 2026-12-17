@@ -431,7 +431,7 @@
       </div>
 
       <div class="toggle-row">
-        <span>Auto Speak Replies (Voice)</span>
+        <span>Voice Reply on Mic Only</span>
         <input type="checkbox" id="voiceToggle" checked />
       </div>
 
@@ -634,10 +634,10 @@
         window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
         return;
       }
-      sendMessage(cmd);
+      sendMessage(cmd, false);
     }
 
-    async function sendMessage(text) {
+    async function sendMessage(text, fromMic = false) {
       const msg = (text ?? userInput.value).trim();
       if (!msg) return;
       userInput.value = '';
@@ -692,16 +692,16 @@
 
         addMsg(reply, 'ai');
         setStatus('Tap mic & speak, Mr. Singh', false, false);
-        speak(reply);
+        if (fromMic) speak(reply);
       } catch (err) {
         addMsg(`${config.provider === 'groq' ? 'Groq' : 'Gemini'} Error: ${err.message}`, 'error');
         setStatus('API Error', false, true);
       }
     }
 
-    sendBtn.onclick = () => sendMessage();
+    sendBtn.onclick = () => sendMessage(null, false);
     userInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') sendMessage();
+      if (e.key === 'Enter') sendMessage(null, false);
     });
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -723,7 +723,7 @@
       };
       recognition.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
-        sendMessage(transcript);
+        sendMessage(transcript, true);
       };
       recognition.onerror = () => {
         micBtn.classList.remove('listening');
