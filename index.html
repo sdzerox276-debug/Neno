@@ -22,7 +22,6 @@
       background-image: radial-gradient(circle at 50% 25%, #2b231b 0%, #12100e 55%, #070606 100%);
     }
 
-    /* Header */
     header {
       display: flex;
       align-items: center;
@@ -80,7 +79,6 @@
       cursor: pointer;
     }
 
-    /* Black Hole Orb Section */
     .orb-section {
       position: relative;
       display: flex;
@@ -139,7 +137,6 @@
       50% { height: 16px; opacity: 1; }
     }
 
-    /* Chat Area */
     #chat {
       flex: 1;
       overflow-y: auto;
@@ -195,7 +192,6 @@
       max-width: 94%;
     }
 
-    /* Quick Actions */
     .quick-actions {
       display: flex;
       gap: 8px;
@@ -219,7 +215,6 @@
       cursor: pointer;
     }
 
-    /* Input Bar */
     .input-bar {
       display: flex;
       align-items: center;
@@ -282,7 +277,6 @@
       50% { transform: scale(1.08); box-shadow: 0 0 24px rgba(255, 94, 87, 0.9); }
     }
 
-    /* Settings Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -414,7 +408,6 @@
     <button class="mic-btn" id="micBtn" title="Speak">🎤</button>
   </div>
 
-  <!-- Settings Modal -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
       <h2>⚙️ Alina AI Settings</h2>
@@ -450,7 +443,6 @@
   </div>
 
   <script>
-    // ---------- Black Hole Canvas Animation ----------
     const canvas = document.getElementById('blackhole');
     const ctx = canvas.getContext('2d');
     const cx = canvas.width / 2;
@@ -468,7 +460,6 @@
     function drawBlackHole() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Background stars
       for (const s of stars) {
         ctx.fillStyle = `rgba(255, 224, 178, ${s.a})`;
         ctx.beginPath();
@@ -476,7 +467,6 @@
         ctx.fill();
       }
 
-      // Outer golden halo
       const halo = ctx.createRadialGradient(cx, cy, 55, cx, cy, 145);
       halo.addColorStop(0, 'rgba(255, 179, 71, 0.85)');
       halo.addColorStop(0.35, 'rgba(230, 126, 34, 0.35)');
@@ -486,7 +476,6 @@
       ctx.arc(cx, cy, 145, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rotating accretion disk particles
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(-0.18);
@@ -505,20 +494,17 @@
       }
       ctx.restore();
 
-      // Event horizon (black core)
       ctx.fillStyle = '#050404';
       ctx.beginPath();
       ctx.arc(cx, cy, 62, 0, Math.PI * 2);
       ctx.fill();
 
-      // Inner bright photon ring
       ctx.strokeStyle = 'rgba(255, 224, 160, 0.9)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(cx, cy, 64, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Front accretion ring
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(-0.18);
@@ -548,7 +534,6 @@
     }
     drawBlackHole();
 
-    // ---------- UI & Settings ----------
     const chat = document.getElementById('chat');
     const userInput = document.getElementById('userInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -568,4 +553,193 @@
       provider: localStorage.getItem('alina_provider') || 'groq',
       apiKey: localStorage.getItem('alina_apiKey') || '',
       model: localStorage.getItem('alina_model') || 'openai/gpt-oss-120b',
-      voice: localStorage.getItem
+      voice: localStorage.getItem('alina_voice') !== 'false'
+    };
+
+    providerSelect.addEventListener('change', () => {
+      if (providerSelect.value === 'groq') {
+        modelInput.value = 'openai/gpt-oss-120b';
+      } else {
+        modelInput.value = 'gemini-2.0-flash';
+      }
+    });
+
+    document.getElementById('openSettings').onclick = () => {
+      providerSelect.value = config.provider;
+      apiKeyInput.value = config.apiKey;
+      modelInput.value = config.model;
+      voiceToggle.checked = config.voice;
+      settingsModal.classList.add('open');
+    };
+
+    document.getElementById('closeSettings').onclick = () => {
+      settingsModal.classList.remove('open');
+    };
+
+    document.getElementById('saveSettings').onclick = () => {
+      config.provider = providerSelect.value;
+      config.apiKey = apiKeyInput.value.trim();
+      config.model = modelInput.value.trim() || (config.provider === 'groq' ? 'openai/gpt-oss-120b' : 'gemini-2.0-flash');
+      config.voice = voiceToggle.checked;
+
+      localStorage.setItem('alina_provider', config.provider);
+      localStorage.setItem('alina_apiKey', config.apiKey);
+      localStorage.setItem('alina_model', config.model);
+      localStorage.setItem('alina_voice', String(config.voice));
+
+      settingsModal.classList.remove('open');
+      setStatus('Ready, Mr. Singh', false, false);
+      addMsg(`Settings saved (${config.provider.toUpperCase()} - ${config.model}).`, 'system');
+    };
+
+    function setStatus(text, active = false, isError = false) {
+      statusText.textContent = text;
+      statusDot.classList.toggle('error', isError);
+      waveL.classList.toggle('active', active);
+      waveR.classList.toggle('active', active);
+      speed = active ? 0.045 : 0.012;
+    }
+
+    function addMsg(text, type) {
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function speak(text) {
+      if (!config.voice || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'hi-IN';
+      utter.rate = 1.02;
+      utter.onstart = () => setStatus('Speaking...', true, false);
+      utter.onend = () => setStatus('Tap mic & speak, Mr. Singh', false, false);
+      window.speechSynthesis.speak(utter);
+    }
+
+    function quickCmd(cmd) {
+      const low = cmd.toLowerCase();
+      if (low === 'open youtube') {
+        window.open('https://www.youtube.com', '_blank');
+        return;
+      }
+      if (low === 'open whatsapp') {
+        window.open('https://wa.me/', '_blank');
+        return;
+      }
+      if (low.startsWith('google search ')) {
+        const q = cmd.replace(/google search /i, '');
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+        return;
+      }
+      sendMessage(cmd);
+    }
+
+    async function sendMessage(text) {
+      const msg = (text ?? userInput.value).trim();
+      if (!msg) return;
+      userInput.value = '';
+      addMsg(msg, 'user');
+
+      if (!config.apiKey) {
+        addMsg('Pehle ⚙️ Settings mein apni API key save kijiye.', 'error');
+        setStatus('API Key Missing', false, true);
+        return;
+      }
+
+      setStatus('Thinking...', true, false);
+
+      try {
+        let reply = '';
+        if (config.provider === 'groq') {
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${config.apiKey}`
+            },
+            body: JSON.stringify({
+              model: config.model,
+              messages: [
+                {
+                  role: 'system',
+                  content: 'You are Alina, a helpful, smart, and friendly personal AI assistant for Mr. Singh. Reply concisely in natural Hinglish unless asked otherwise.'
+                },
+                { role: 'user', content: msg }
+              ]
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          reply = data.choices?.[0]?.message?.content?.trim() || 'Koi reply nahi mila.';
+        } else {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{ text: `You are Alina, a helpful personal AI assistant for Mr. Singh. Reply concisely in natural Hinglish.\n\nUser: ${msg}` }]
+              }]
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          reply = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Koi reply nahi mila.';
+        }
+
+        addMsg(reply, 'ai');
+        setStatus('Tap mic & speak, Mr. Singh', false, false);
+        speak(reply);
+      } catch (err) {
+        addMsg(`${config.provider === 'groq' ? 'Groq' : 'Gemini'} Error: ${err.message}`, 'error');
+        setStatus('API Error', false, true);
+      }
+    }
+
+    sendBtn.onclick = () => sendMessage();
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        micBtn.classList.add('listening');
+        setStatus('Listening...', true, false);
+      };
+      recognition.onend = () => {
+        micBtn.classList.remove('listening');
+        if (statusText.textContent === 'Listening...') {
+          setStatus('Tap mic & speak, Mr. Singh', false, false);
+        }
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        sendMessage(transcript);
+      };
+      recognition.onerror = () => {
+        micBtn.classList.remove('listening');
+        setStatus('Mic error, try again', false, true);
+      };
+    }
+
+    micBtn.onclick = () => {
+      if (!recognition) {
+        addMsg('Is browser mein voice recognition support nahi hai.', 'error');
+        return;
+      }
+      try {
+        recognition.start();
+      } catch (_) {}
+    };
+  </script>
+</body>
+</html>
