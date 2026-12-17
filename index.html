@@ -65,6 +65,12 @@
       color: #c9b69c;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .icon-btn {
       width: 40px;
       height: 40px;
@@ -72,11 +78,15 @@
       border: 1px solid rgba(255, 179, 71, 0.25);
       background: rgba(255, 179, 71, 0.08);
       color: #ffcf87;
-      font-size: 19px;
+      font-size: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
     }
 
     .orb-section {
@@ -99,7 +109,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 24px;
+      min-height: 28px;
       margin-top: -10px;
     }
 
@@ -108,6 +118,24 @@
       color: #e6d5bc;
       letter-spacing: 0.3px;
       text-align: center;
+    }
+
+    .stop-voice-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 94, 87, 0.6);
+      background: rgba(214, 48, 49, 0.25);
+      color: #ffcecc;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .stop-voice-btn.visible {
+      display: inline-flex;
     }
 
     .wave {
@@ -155,6 +183,12 @@
       line-height: 1.48;
       word-wrap: break-word;
       white-space: pre-wrap;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .msg:active {
+      opacity: 0.75;
     }
 
     .msg.ai {
@@ -181,6 +215,7 @@
       font-size: 12px;
       padding: 6px 12px;
       border-radius: 999px;
+      cursor: default;
     }
 
     .msg.error {
@@ -190,6 +225,7 @@
       color: #ffc2c2;
       font-size: 13px;
       max-width: 94%;
+      cursor: default;
     }
 
     .quick-actions {
@@ -275,6 +311,28 @@
     @keyframes micPulse {
       0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(255, 94, 87, 0.5); }
       50% { transform: scale(1.08); box-shadow: 0 0 24px rgba(255, 94, 87, 0.9); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(255, 179, 71, 0.95);
+      color: #140d07;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .modal-backdrop {
@@ -378,7 +436,10 @@
         <p>Mr. Singh's Personal Assistant</p>
       </div>
     </div>
-    <button class="icon-btn" id="openSettings" title="Settings">⚙️</button>
+    <div class="header-actions">
+      <button class="icon-btn" id="clearChatBtn" title="Clear Chat & Memory">🗑️</button>
+      <button class="icon-btn" id="openSettings" title="Settings">⚙️</button>
+    </div>
   </header>
 
   <section class="orb-section">
@@ -386,6 +447,7 @@
     <div class="status-row">
       <div class="wave" id="waveL"><span></span><span></span><span></span></div>
       <div id="statusText">Tap mic &amp; speak, Mr. Singh</div>
+      <button class="stop-voice-btn" id="stopVoiceBtn" title="Stop Voice">⏹️ Stop</button>
       <div class="wave" id="waveR"><span></span><span></span><span></span></div>
     </div>
   </section>
@@ -407,6 +469,8 @@
     <button class="send-btn" id="sendBtn" title="Send">➤</button>
     <button class="mic-btn" id="micBtn" title="Speak">🎤</button>
   </div>
+
+  <div class="toast" id="toast">Copied!</div>
 
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
@@ -441,6 +505,69 @@
       </div>
     </div>
   </div>
+
+  <!-- Firebase Cloud Memory (danika-memory) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, getDocs,
+      query, orderBy, limit, deleteDoc, doc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "YAHAN_APNA_ASLI_API_KEY_DAALO",
+      authDomain: "danika-memory.firebaseapp.com",
+      projectId: "danika-memory",
+      storageBucket: "danika-memory.firebasestorage.app",
+      messagingSenderId: "178009989360",
+      appId: "1:178009989360:web:30204be179a498499fa235",
+      measurementId: "G-J5GJKJHELS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const CHAT_COL = "alina_chats";
+
+    window.saveMessageToCloud = async function(role, text) {
+      try {
+        await addDoc(collection(db, CHAT_COL), {
+          role: role,
+          text: text,
+          createdAt: serverTimestamp()
+        });
+      } catch (e) {
+        console.error("Firebase save error:", e);
+      }
+    };
+
+    window.loadMessagesFromCloud = async function() {
+      try {
+        const q = query(collection(db, CHAT_COL), orderBy("createdAt", "desc"), limit(20));
+        const snap = await getDocs(q);
+        const msgs = [];
+        snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+        return msgs.reverse();
+      } catch (e) {
+        console.error("Firebase load error:", e);
+        return [];
+      }
+    };
+
+    window.clearCloudChat = async function() {
+      try {
+        const snap = await getDocs(collection(db, CHAT_COL));
+        const deletes = [];
+        snap.forEach(d => deletes.push(deleteDoc(doc(db, CHAT_COL, d.id))));
+        await Promise.all(deletes);
+      } catch (e) {
+        console.error("Firebase clear error:", e);
+      }
+    };
+
+    if (typeof window.initCloudHistory === "function") {
+      window.initCloudHistory();
+    }
+  </script>
 
   <script>
     const canvas = document.getElementById('blackhole');
@@ -538,10 +665,13 @@
     const userInput = document.getElementById('userInput');
     const sendBtn = document.getElementById('sendBtn');
     const micBtn = document.getElementById('micBtn');
+    const stopVoiceBtn = document.getElementById('stopVoiceBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
     const statusText = document.getElementById('statusText');
     const statusDot = document.getElementById('statusDot');
     const waveL = document.getElementById('waveL');
     const waveR = document.getElementById('waveR');
+    const toast = document.getElementById('toast');
 
     const settingsModal = document.getElementById('settingsModal');
     const providerSelect = document.getElementById('providerSelect');
@@ -549,12 +679,20 @@
     const modelInput = document.getElementById('modelInput');
     const voiceToggle = document.getElementById('voiceToggle');
 
+    let chatHistory = []; // { role: 'user' | 'model', text: '...' }
+
     let config = {
       provider: localStorage.getItem('alina_provider') || 'groq',
       apiKey: localStorage.getItem('alina_apiKey') || '',
       model: localStorage.getItem('alina_model') || 'openai/gpt-oss-120b',
       voice: localStorage.getItem('alina_voice') !== 'false'
     };
+
+    function showToast(msg = 'Copied!') {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1400);
+    }
 
     providerSelect.addEventListener('change', () => {
       if (providerSelect.value === 'groq') {
@@ -604,9 +742,46 @@
       const div = document.createElement('div');
       div.className = `msg ${type}`;
       div.textContent = text;
+
+      if (type === 'ai' || type === 'user') {
+        div.title = 'Tap to copy';
+        div.addEventListener('click', () => {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(text).then(() => showToast('Copied!'));
+          }
+        });
+      }
+
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
     }
+
+    // Load saved messages from Firebase Cloud
+    window.initCloudHistory = async function() {
+      if (typeof window.loadMessagesFromCloud !== 'function') return;
+      const saved = await window.loadMessagesFromCloud();
+      if (saved && saved.length > 0) {
+        chat.innerHTML = '';
+        chatHistory = saved.map(m => ({ role: m.role, text: m.text }));
+        saved.forEach(m => {
+          addMsg(m.text, m.role === 'user' ? 'user' : 'ai');
+        });
+        addMsg('Cloud memory synced ☁️', 'system');
+      }
+    };
+
+    // Clear Chat & Cloud Memory
+    clearChatBtn.onclick = async () => {
+      if (!confirm('Poori chat aur cloud memory clear karni hai?')) return;
+      chatHistory = [];
+      chat.innerHTML = '';
+      stopVoice();
+      if (typeof window.clearCloudChat === 'function') {
+        await window.clearCloudChat();
+      }
+      addMsg('Chat & cloud memory cleared. Nayi baat shuru kijiye, Mr. Singh!', 'system');
+      showToast('Memory cleared');
+    };
 
     let cachedVoices = [];
     if ('speechSynthesis' in window) {
@@ -615,6 +790,16 @@
         cachedVoices = window.speechSynthesis.getVoices();
       };
     }
+
+    function stopVoice() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      stopVoiceBtn.classList.remove('visible');
+      setStatus('Tap mic & speak, Mr. Singh', false, false);
+    }
+
+    stopVoiceBtn.onclick = stopVoice;
 
     function speak(text) {
       if (!config.voice || !('speechSynthesis' in window)) return;
@@ -637,8 +822,18 @@
       }
 
       utter.rate = 1.02;
-      utter.onstart = () => setStatus('Speaking...', true, false);
-      utter.onend = () => setStatus('Tap mic & speak, Mr. Singh', false, false);
+      utter.onstart = () => {
+        stopVoiceBtn.classList.add('visible');
+        setStatus('Speaking...', true, false);
+      };
+      utter.onend = () => {
+        stopVoiceBtn.classList.remove('visible');
+        setStatus('Tap mic & speak, Mr. Singh', false, false);
+      };
+      utter.onerror = () => {
+        stopVoiceBtn.classList.remove('visible');
+        setStatus('Tap mic & speak, Mr. Singh', false, false);
+      };
       window.speechSynthesis.speak(utter);
     }
 
@@ -666,6 +861,13 @@
       userInput.value = '';
       addMsg(msg, 'user');
 
+      // Save user message to memory & cloud
+      chatHistory.push({ role: 'user', text: msg });
+      if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+      if (typeof window.saveMessageToCloud === 'function') {
+        window.saveMessageToCloud('user', msg);
+      }
+
       if (!config.apiKey) {
         addMsg('Pehle ⚙️ Settings mein apni API key save kijiye.', 'error');
         setStatus('API Key Missing', false, true);
@@ -679,6 +881,13 @@
         const systemPrompt = 'You are Alina, a sweet, smart, and friendly female personal AI assistant for Mr. Singh (who is a man). STRICT GRAMMAR RULES: 1) For YOURSELF (Alina), use feminine Hindi/Hinglish verbs ("kar rahi hoon", "samajh gayi", "bata deti hoon", "ladki hoon"). 2) For the USER (Mr. Singh), ALWAYS use masculine Hindi/Hinglish verbs ("aap bata sakte hain", "batayenge", "de sakte hain", "kya kar rahe ho", "ladka hain"). NEVER use feminine verbs like "batayengi", "de sakti hain", or "kar rahi ho" for Mr. Singh. Keep replies short, natural, and warm without repeating "aur kuch puchna hai?".';
 
         if (config.provider === 'groq') {
+          const messages = [
+            { role: 'system', content: systemPrompt },
+            ...chatHistory.map(m => ({
+              role: m.role === 'user' ? 'user' : 'assistant',
+              content: m.text
+            }))
+          ];
           const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -687,37 +896,46 @@
             },
             body: JSON.stringify({
               model: config.model,
-              messages: [
-                { role: 'system', content: systemPrompt },
-                { role: 'user', content: msg }
-              ]
+              messages
             })
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
           reply = data.choices?.[0]?.message?.content?.trim() || 'Koi reply nahi mila.';
         } else {
+          const contents = chatHistory.map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }]
+          }));
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{
-                parts: [{ text: `${systemPrompt}\n\nUser: ${msg}` }]
-              }]
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents
             })
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-          reply = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Koi reply nahi mila.';
+          reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Koi reply nahi mila.';
         }
 
         addMsg(reply, 'ai');
-        setStatus('Tap mic & speak, Mr. Singh', false, false);
-        if (fromMic) speak(reply);
+        chatHistory.push({ role: 'model', text: reply });
+        if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+        if (typeof window.saveMessageToCloud === 'function') {
+          window.saveMessageToCloud('model', reply);
+        }
+
+        if (fromMic) {
+          speak(reply);
+        } else {
+          setStatus('Tap mic & speak, Mr. Singh', false, false);
+        }
       } catch (err) {
-        addMsg(`${config.provider === 'groq' ? 'Groq' : 'Gemini'} Error: ${err.message}`, 'error');
-        setStatus('API Error', false, true);
+        addMsg(`Error: ${err.message}`, 'error');
+        setStatus('Something went wrong', false, true);
       }
     }
 
@@ -726,41 +944,54 @@
       if (e.key === 'Enter') sendMessage(null, false);
     });
 
+    // Voice Input (Speech Recognition)
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
+    let isListening = false;
+
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = 'hi-IN';
       recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
+        isListening = true;
         micBtn.classList.add('listening');
         setStatus('Listening...', true, false);
       };
-      recognition.onend = () => {
-        micBtn.classList.remove('listening');
-        if (statusText.textContent === 'Listening...') {
-          setStatus('Tap mic & speak, Mr. Singh', false, false);
-        }
-      };
-      recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
         sendMessage(transcript, true);
       };
-      recognition.onerror = () => {
+
+      recognition.onerror = (e) => {
+        setStatus(`Mic error: ${e.error}`, false, true);
+      };
+
+      recognition.onend = () => {
+        isListening = false;
         micBtn.classList.remove('listening');
-        setStatus('Mic error, try again', false, true);
       };
     }
 
     micBtn.onclick = () => {
-      if (!recognition) {
-        addMsg('Is browser mein voice recognition support nahi hai.', 'error');
+      if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+        stopVoice();
         return;
       }
-      try {
-        recognition.start();
-      } catch (_) {}
+      if (!recognition) {
+        addMsg('Is browser mein Voice Recognition supported nahi hai. Chrome use kijiye.', 'error');
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch (e) {}
+      }
     };
   </script>
 </body>
