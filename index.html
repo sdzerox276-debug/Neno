@@ -572,6 +572,7 @@
   <script>
     // ====== LIVE RENDER NEERJA VOICE SERVER ======
     const TTS_URL = "https://alina-voice-u48t.onrender.com/speak";
+    const STOP_WORDS = ['ruko', 'stop', 'chup', 'band karo', 'bas', 'रुको', 'स्टॉप', 'चुप', 'बंद करो', 'बस'];
 
     // ====== BLACKHOLE CANVAS ANIMATION ======
     const canvas = document.getElementById('blackhole');
@@ -684,11 +685,12 @@
     const modelInput = document.getElementById('modelInput');
     const voiceToggle = document.getElementById('voiceToggle');
 
-    let chatHistory = []; // { role: 'user' | 'model', text: '...' }
+    let chatHistory = [];
     let currentAudio = null;
     let isSpeaking = false;
     let isMicActive = false;
     let recognition = null;
+    let lastStopAt = 0;
 
     let config = {
       provider: localStorage.getItem('alina_provider') || 'groq',
@@ -786,8 +788,8 @@
       addMsg('Chat & memory cleared, Mr. Singh.', 'system');
     };
 
-    // ====== STOP / INTERRUPT VOICE ======
-    function stopSpeaking() {
+    // ====== INSTANT STOP / INTERRUPT VOICE ======
+    function stopSpeaking(fromVoice = false) {
       if (currentAudio) {
         currentAudio.pause();
         currentAudio.currentTime = 0;
@@ -797,16 +799,22 @@
         window.speechSynthesis.cancel();
       }
       isSpeaking = false;
+      if (fromVoice) lastStopAt = Date.now();
       stopVoiceBtn.classList.remove('visible');
       setStatus(isMicActive ? 'Sun rahi hoon, Mr. Singh...' : 'Tap mic & speak, Mr. Singh', isMicActive, false);
     }
 
-    stopVoiceBtn.onclick = stopSpeaking;
+    stopVoiceBtn.onclick = () => stopSpeaking(false);
 
-    // ====== NEERJA VOICE (RENDER SERVER) ======
+    // ====== NATURAL NEERJA VOICE (RENDER SERVER) ======
     async function speakText(text) {
-      stopSpeaking();
-      const cleanText = text.replace(/[*_#`]/g, '').trim();
+      stopSpeaking(false);
+      // Clean markdown & emojis for natural speech
+      const cleanText = text
+        .replace(/[*_#`~]/g, '')
+        .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (!cleanText) return;
 
       isSpeaking = true;
@@ -817,7 +825,12 @@
         const res = await fetch(TTS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: cleanText })
+          body: JSON.stringify({
+            text: cleanText,
+            voice: 'en-IN-NeerjaExpressiveNeural',
+            rate: '+4%',
+            pitch: '+2Hz'
+          })
         });
 
         if (!res.ok) throw new Error('TTS HTTP ' + res.status);
@@ -856,16 +869,16 @@
       const lower = text.toLowerCase();
       if (lower.includes('open youtube') || lower.includes('youtube kholo')) {
         window.open('https://www.youtube.com', '_blank');
-        return 'YouTube khol rahi hoon, Mr. Singh.';
+        return 'Haan ji, YouTube khol rahi hoon.';
       }
       if (lower.includes('open whatsapp') || lower.includes('whatsapp kholo')) {
         window.open('https://wa.me/', '_blank');
-        return 'WhatsApp khol rahi hoon, Mr. Singh.';
+        return 'Theek hai, WhatsApp khol rahi hoon.';
       }
       if (lower.startsWith('google search ')) {
         const q = text.slice(14).trim();
         window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
-        return `Google par "${q}" search kar rahi hoon.`;
+        return `Achha, Google par ${q} search kar rahi hoon.`;
       }
       return null;
     }
@@ -874,13 +887,19 @@
       handleUserMessage(cmd, false);
     };
 
-    // ====== AI PROVIDER CALL (GROQ / GEMINI) ======
+    // ====== AI PROVIDER CALL (NATURAL CONVERSATIONAL STYLE) ======
     async function callAI(userText) {
       if (!config.apiKey) {
         throw new Error('API key set nahi hai! Upar ⚙️ Settings mein Groq ya Gemini key daalein.');
       }
 
-      const systemPrompt = "Tum Alina ho, Mr. Singh ki personal Hinglish AI assistant. Friendly, smart, short aur natural Hinglish mein jawab do.";
+      const systemPrompt = `Tum Alina ho, Mr. Singh ki friendly aur warm personal AI assistant.
+Aise baat karo jaise koi asli dost samne baithkar baat kar rahi ho — bilkul robot jaisi nahi.
+Rules:
+1. Chhote, natural Hinglish sentences likho.
+2. Jahan rukna ho wahan comma (,), dots (...), ya question mark (?) zaroor lagao taaki awaaz mein natural pause aaye.
+3. Emojis ya bullet points bilkul mat use karo, seedha bolne layak conversational text do.
+4. Shuru mein kabhi-kabhi natural words jaise "Haan ji", "Arre suniye", "Achha", "Theek hai" use karo.`;
 
       if (config.provider === 'groq') {
         const messages = [
@@ -940,8 +959,8 @@
       if (!text) return;
 
       const lower = text.toLowerCase();
-      if (['ruko', 'stop', 'chup', 'band karo'].some(w => lower === w || lower.includes(w))) {
-        stopSpeaking();
+      if (STOP_WORDS.some(w => lower === w || lower.includes(w))) {
+        stopSpeaking(fromMic);
         return;
       }
 
@@ -979,13 +998,13 @@
       }
     }
 
-    // ====== CONTINUOUS MIC + VOICE INTERRUPT ======
+    // ====== CONTINUOUS MIC + INSTANT VOICE INTERRUPT ======
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = 'hi-IN';
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true; // Instant detection for Stop/Ruko
 
       recognition.onstart = () => {
         if (!isSpeaking) setStatus('Sun rahi hoon, Mr. Singh...', true, false);
@@ -993,16 +1012,24 @@
 
       recognition.onresult = (event) => {
         const last = event.results[event.results.length - 1];
-        if (!last.isFinal) return;
         const transcript = last[0].transcript.trim();
         if (!transcript) return;
 
         const lower = transcript.toLowerCase();
-        if (['ruko', 'stop', 'chup', 'band karo'].some(w => lower.includes(w))) {
-          stopSpeaking();
+
+        // 1. Instant Stop / Ruko check (even mid-word / interim)
+        if (STOP_WORDS.some(w => lower.includes(w))) {
+          stopSpeaking(true);
           return;
         }
 
+        // 2. Ignore normal echo while Alina is speaking
+        if (isSpeaking) return;
+
+        // 3. Avoid duplicate final event right after voice stop
+        if (Date.now() - lastStopAt < 800) return;
+
+        if (!last.isFinal) return;
         handleUserMessage(transcript, true);
       };
 
@@ -1012,7 +1039,9 @@
 
       recognition.onend = () => {
         if (isMicActive) {
-          try { recognition.start(); } catch (_) {}
+          setTimeout(() => {
+            try { recognition.start(); } catch (_) {}
+          }, 150);
         }
       };
     }
@@ -1029,7 +1058,7 @@
         setStatus('Sun rahi hoon, Mr. Singh...', true, false);
       } else {
         try { recognition.stop(); } catch (_) {}
-        stopSpeaking();
+        stopSpeaking(false);
         setStatus('Tap mic & speak, Mr. Singh', false, false);
       }
     };
