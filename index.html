@@ -570,6 +570,10 @@
   </script>
 
   <script>
+    // ====== LIVE RENDER NEERJA VOICE SERVER ======
+    const TTS_URL = "https://alina-voice-u48t.onrender.com/speak";
+
+    // ====== BLACKHOLE CANVAS ANIMATION ======
     const canvas = document.getElementById('blackhole');
     const ctx = canvas.getContext('2d');
     const cx = canvas.width / 2;
@@ -661,6 +665,7 @@
     }
     drawBlackHole();
 
+    // ====== DOM ELEMENTS ======
     const chat = document.getElementById('chat');
     const userInput = document.getElementById('userInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -680,6 +685,10 @@
     const voiceToggle = document.getElementById('voiceToggle');
 
     let chatHistory = []; // { role: 'user' | 'model', text: '...' }
+    let currentAudio = null;
+    let isSpeaking = false;
+    let isMicActive = false;
+    let recognition = null;
 
     let config = {
       provider: localStorage.getItem('alina_provider') || 'groq',
@@ -738,261 +747,306 @@
       speed = active ? 0.045 : 0.012;
     }
 
-    function addMsg(text, type) {
+    function addMsg(text, type = 'ai') {
       const div = document.createElement('div');
       div.className = `msg ${type}`;
       div.textContent = text;
-
       if (type === 'ai' || type === 'user') {
-        div.title = 'Tap to copy';
-        div.addEventListener('click', () => {
-          if (navigator.clipboard) {
-            navigator.clipboard.writeText(text).then(() => showToast('Copied!'));
-          }
-        });
+        div.onclick = () => {
+          navigator.clipboard?.writeText(text).then(() => showToast('Copied!'));
+        };
       }
-
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
+      return div;
     }
 
-    // Load saved messages from Firebase Cloud
+    // ====== CLOUD HISTORY LOAD ======
     window.initCloudHistory = async function() {
       if (typeof window.loadMessagesFromCloud !== 'function') return;
       const saved = await window.loadMessagesFromCloud();
       if (saved && saved.length > 0) {
         chat.innerHTML = '';
-        chatHistory = saved.map(m => ({ role: m.role, text: m.text }));
+        chatHistory = [];
         saved.forEach(m => {
           addMsg(m.text, m.role === 'user' ? 'user' : 'ai');
+          chatHistory.push({ role: m.role === 'user' ? 'user' : 'model', text: m.text });
         });
-        addMsg('Cloud memory synced ☁️', 'system');
       }
     };
 
-    // Clear Chat & Cloud Memory
     clearChatBtn.onclick = async () => {
-      if (!confirm('Poori chat aur cloud memory clear karni hai?')) return;
-      chatHistory = [];
+      if (!confirm('Chat aur Cloud Memory clear karein?')) return;
+      stopSpeaking();
       chat.innerHTML = '';
-      stopVoice();
+      chatHistory = [];
       if (typeof window.clearCloudChat === 'function') {
         await window.clearCloudChat();
       }
-      addMsg('Chat & cloud memory cleared. Nayi baat shuru kijiye, Mr. Singh!', 'system');
-      showToast('Memory cleared');
+      addMsg('Chat & memory cleared, Mr. Singh.', 'system');
     };
 
-    let cachedVoices = [];
-    if ('speechSynthesis' in window) {
-      cachedVoices = window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => {
-        cachedVoices = window.speechSynthesis.getVoices();
-      };
-    }
-
-    function stopVoice() {
-      if ('speechSynthesis' in window) {
+    // ====== STOP / INTERRUPT VOICE ======
+    function stopSpeaking() {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+      }
+      if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
+      isSpeaking = false;
       stopVoiceBtn.classList.remove('visible');
-      setStatus('Tap mic & speak, Mr. Singh', false, false);
+      setStatus(isMicActive ? 'Sun rahi hoon, Mr. Singh...' : 'Tap mic & speak, Mr. Singh', isMicActive, false);
     }
 
-    stopVoiceBtn.onclick = stopVoice;
+    stopVoiceBtn.onclick = stopSpeaking;
 
-    function speak(text) {
-      if (!config.voice || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'hi-IN';
+    // ====== NEERJA VOICE (RENDER SERVER) ======
+    async function speakText(text) {
+      stopSpeaking();
+      const cleanText = text.replace(/[*_#`]/g, '').trim();
+      if (!cleanText) return;
 
-      const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-      const femaleVoice =
-        voices.find(v => /hi-IN/i.test(v.lang) && /female|aditi|lekha|kalpana|heera|neerja|priya|swara/i.test(v.name)) ||
-        voices.find(v => /en-IN/i.test(v.lang) && /female|neerja|heera|aditi|priya|samantha/i.test(v.name)) ||
-        voices.find(v => /female|woman|girl|samantha|victoria|zira|karen/i.test(v.name)) ||
-        voices.find(v => /hi-IN/i.test(v.lang));
-
-      if (femaleVoice) {
-        utter.voice = femaleVoice;
-        utter.pitch = 1.2;
-      } else {
-        utter.pitch = 1.3;
-      }
-
-      utter.rate = 1.02;
-      utter.onstart = () => {
-        stopVoiceBtn.classList.add('visible');
-        setStatus('Speaking...', true, false);
-      };
-      utter.onend = () => {
-        stopVoiceBtn.classList.remove('visible');
-        setStatus('Tap mic & speak, Mr. Singh', false, false);
-      };
-      utter.onerror = () => {
-        stopVoiceBtn.classList.remove('visible');
-        setStatus('Tap mic & speak, Mr. Singh', false, false);
-      };
-      window.speechSynthesis.speak(utter);
-    }
-
-    function quickCmd(cmd) {
-      const low = cmd.toLowerCase();
-      if (low === 'open youtube') {
-        window.open('https://www.youtube.com', '_blank');
-        return;
-      }
-      if (low === 'open whatsapp') {
-        window.open('https://wa.me/', '_blank');
-        return;
-      }
-      if (low.startsWith('google search ')) {
-        const q = cmd.replace(/google search /i, '');
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
-        return;
-      }
-      sendMessage(cmd, false);
-    }
-
-    async function sendMessage(text, fromMic = false) {
-      const msg = (text ?? userInput.value).trim();
-      if (!msg) return;
-      userInput.value = '';
-      addMsg(msg, 'user');
-
-      // Save user message to memory & cloud
-      chatHistory.push({ role: 'user', text: msg });
-      if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
-      if (typeof window.saveMessageToCloud === 'function') {
-        window.saveMessageToCloud('user', msg);
-      }
-
-      if (!config.apiKey) {
-        addMsg('Pehle ⚙️ Settings mein apni API key save kijiye.', 'error');
-        setStatus('API Key Missing', false, true);
-        return;
-      }
-
-      setStatus('Thinking...', true, false);
+      isSpeaking = true;
+      stopVoiceBtn.classList.add('visible');
+      setStatus('Bol rahi hoon...', true, false);
 
       try {
-        let reply = '';
-        const systemPrompt = `You are Alina, a friendly female AI assistant for Mr. Singh (male). Speak in natural, everyday conversational Hinglish (like a real person from India texting). Always use feminine grammar for yourself (e.g., "main samajh gayi", "bata deti hoon") and respectful masculine grammar for Mr. Singh (e.g., "aap kaise hain?", "bataiye"). NEVER force awkward phrases like "ho rahi hoon" or "batayenge". Keep replies short, natural, and directly answer the user. Do NOT end every reply with "kuch poochna ho toh batayiye".`;
-        if (config.provider === 'groq') {
-          const messages = [
-            { role: 'system', content: systemPrompt },
-            ...chatHistory.map(m => ({
-              role: m.role === 'user' ? 'user' : 'assistant',
-              content: m.text
-            }))
-          ];
-          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${config.apiKey}`
-            },
-            body: JSON.stringify({
-              model: config.model,
-                        temperature: 0.4,
-              messages
-            })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-          reply = data.choices?.[0]?.message?.content?.trim() || 'Koi reply nahi mila.';
-        } else {
-          const contents = chatHistory.map(m => ({
-            role: m.role === 'user' ? 'user' : 'model',
+        const res = await fetch(TTS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: cleanText })
+        });
+
+        if (!res.ok) throw new Error('TTS HTTP ' + res.status);
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        currentAudio = audio;
+
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          if (currentAudio === audio) currentAudio = null;
+          isSpeaking = false;
+          stopVoiceBtn.classList.remove('visible');
+          setStatus(isMicActive ? 'Sun rahi hoon, Mr. Singh...' : 'Tap mic & speak, Mr. Singh', isMicActive, false);
+        };
+
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          isSpeaking = false;
+          stopVoiceBtn.classList.remove('visible');
+          setStatus('Audio playback error', false, true);
+        };
+
+        await audio.play();
+      } catch (err) {
+        console.error('Neerja TTS error:', err);
+        isSpeaking = false;
+        stopVoiceBtn.classList.remove('visible');
+        setStatus('Voice server sleeping/error', false, true);
+      }
+    }
+
+    // ====== QUICK COMMANDS / ACTIONS ======
+    function handleLocalAction(text) {
+      const lower = text.toLowerCase();
+      if (lower.includes('open youtube') || lower.includes('youtube kholo')) {
+        window.open('https://www.youtube.com', '_blank');
+        return 'YouTube khol rahi hoon, Mr. Singh.';
+      }
+      if (lower.includes('open whatsapp') || lower.includes('whatsapp kholo')) {
+        window.open('https://wa.me/', '_blank');
+        return 'WhatsApp khol rahi hoon, Mr. Singh.';
+      }
+      if (lower.startsWith('google search ')) {
+        const q = text.slice(14).trim();
+        window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+        return `Google par "${q}" search kar rahi hoon.`;
+      }
+      return null;
+    }
+
+    window.quickCmd = function(cmd) {
+      handleUserMessage(cmd, false);
+    };
+
+    // ====== AI PROVIDER CALL (GROQ / GEMINI) ======
+    async function callAI(userText) {
+      if (!config.apiKey) {
+        throw new Error('API key set nahi hai! Upar ⚙️ Settings mein Groq ya Gemini key daalein.');
+      }
+
+      const systemPrompt = "Tum Alina ho, Mr. Singh ki personal Hinglish AI assistant. Friendly, smart, short aur natural Hinglish mein jawab do.";
+
+      if (config.provider === 'groq') {
+        const messages = [
+          { role: 'system', content: systemPrompt },
+          ...chatHistory.slice(-10).map(m => ({
+            role: m.role === 'model' ? 'assistant' : 'user',
+            content: m.text
+          })),
+          { role: 'user', content: userText }
+        ];
+
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${config.apiKey}`
+          },
+          body: JSON.stringify({
+            model: config.model || 'openai/gpt-oss-120b',
+            messages
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Groq HTTP ${res.status}`);
+        return data.choices?.[0]?.message?.content?.trim() || 'Jawab nahi mila.';
+      } else {
+        const contents = [
+          ...chatHistory.slice(-10).map(m => ({
+            role: m.role === 'model' ? 'model' : 'user',
             parts: [{ text: m.text }]
-          }));
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
-          const res = await fetch(url, {
+          })),
+          { role: 'user', parts: [{ text: userText }] }
+        ];
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model || 'gemini-2.0-flash')}:generateContent?key=${encodeURIComponent(config.apiKey)}`,
+          {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemPrompt }] },
+              systemInstruction: { parts: [{ text: systemPrompt }] },
               contents
             })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-          reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Koi reply nahi mila.';
-        }
+          }
+        );
 
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+        return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'Jawab nahi mila.';
+      }
+    }
+
+    // ====== HANDLE USER MESSAGE ======
+    async function handleUserMessage(rawText, fromMic = false) {
+      const text = rawText.trim();
+      if (!text) return;
+
+      const lower = text.toLowerCase();
+      if (['ruko', 'stop', 'chup', 'band karo'].some(w => lower === w || lower.includes(w))) {
+        stopSpeaking();
+        return;
+      }
+
+      addMsg(text, 'user');
+      chatHistory.push({ role: 'user', text });
+      if (typeof window.saveMessageToCloud === 'function') {
+        window.saveMessageToCloud('user', text);
+      }
+
+      const localReply = handleLocalAction(text);
+      if (localReply) {
+        addMsg(localReply, 'ai');
+        chatHistory.push({ role: 'model', text: localReply });
+        if (!config.voice || fromMic) await speakText(localReply);
+        return;
+      }
+
+      setStatus('Soch rahi hoon...', true, false);
+      try {
+        const reply = await callAI(text);
         addMsg(reply, 'ai');
         chatHistory.push({ role: 'model', text: reply });
-        if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
         if (typeof window.saveMessageToCloud === 'function') {
           window.saveMessageToCloud('model', reply);
         }
 
-        if (fromMic) {
-          speak(reply);
+        if (!config.voice || fromMic) {
+          await speakText(reply);
         } else {
-          setStatus('Tap mic & speak, Mr. Singh', false, false);
+          setStatus('Ready, Mr. Singh', false, false);
         }
       } catch (err) {
-        addMsg(`Error: ${err.message}`, 'error');
-        setStatus('Something went wrong', false, true);
+        addMsg(err.message, 'error');
+        setStatus('Error', false, true);
       }
     }
 
-    sendBtn.onclick = () => sendMessage(null, false);
-    userInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') sendMessage(null, false);
-    });
-
-    // Voice Input (Speech Recognition)
+    // ====== CONTINUOUS MIC + VOICE INTERRUPT ======
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
       recognition.lang = 'hi-IN';
+      recognition.continuous = true;
       recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
 
       recognition.onstart = () => {
-        isListening = true;
-        micBtn.classList.add('listening');
-        setStatus('Listening...', true, false);
+        if (!isSpeaking) setStatus('Sun rahi hoon, Mr. Singh...', true, false);
       };
 
       recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        sendMessage(transcript, true);
+        const last = event.results[event.results.length - 1];
+        if (!last.isFinal) return;
+        const transcript = last[0].transcript.trim();
+        if (!transcript) return;
+
+        const lower = transcript.toLowerCase();
+        if (['ruko', 'stop', 'chup', 'band karo'].some(w => lower.includes(w))) {
+          stopSpeaking();
+          return;
+        }
+
+        handleUserMessage(transcript, true);
       };
 
       recognition.onerror = (e) => {
-        setStatus(`Mic error: ${e.error}`, false, true);
+        console.log('Mic error:', e.error);
       };
 
       recognition.onend = () => {
-        isListening = false;
-        micBtn.classList.remove('listening');
+        if (isMicActive) {
+          try { recognition.start(); } catch (_) {}
+        }
       };
     }
 
     micBtn.onclick = () => {
-      if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
-        stopVoice();
-        return;
-      }
       if (!recognition) {
-        addMsg('Is browser mein Voice Recognition supported nahi hai. Chrome use kijiye.', 'error');
+        alert('Is browser mein Speech Recognition support nahi hai. Chrome use karo.');
         return;
       }
-      if (isListening) {
-        recognition.stop();
+      isMicActive = !isMicActive;
+      micBtn.classList.toggle('listening', isMicActive);
+      if (isMicActive) {
+        try { recognition.start(); } catch (_) {}
+        setStatus('Sun rahi hoon, Mr. Singh...', true, false);
       } else {
-        try {
-          recognition.start();
-        } catch (e) {}
+        try { recognition.stop(); } catch (_) {}
+        stopSpeaking();
+        setStatus('Tap mic & speak, Mr. Singh', false, false);
       }
     };
+
+    sendBtn.onclick = () => {
+      const val = userInput.value;
+      userInput.value = '';
+      handleUserMessage(val, false);
+    };
+
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = userInput.value;
+        userInput.value = '';
+        handleUserMessage(val, false);
+      }
+    });
   </script>
 </body>
 </html>
