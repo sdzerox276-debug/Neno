@@ -458,8 +458,10 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
   </main>
 
   <div class="quick-actions">
-    <button class="chip" onclick="quickCmd('open youtube')">▶️ Open YouTube</button>
-    <button class="chip" onclick="quickCmd('google search latest tech news')">🔍 Google Search</button>
+    <button class="chip" onclick="quickCmd('time kya hua')">🕒 Time</button>
+    <button class="chip" onclick="quickCmd('battery kitni hai')">🔋 Battery</button>
+    <button class="chip" onclick="quickCmd('mere notes padho')">📝 Notes</button>
+    <button class="chip" onclick="quickCmd('open youtube')">▶️ YouTube</button>
     <button class="chip" onclick="quickCmd('open whatsapp')">💬 WhatsApp</button>
     <button class="chip" onclick="quickCmd('Ek accha motivation quote sunao')">✨ Quote</button>
   </div>
@@ -864,12 +866,78 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       }
     }
 
-    // ====== QUICK COMMANDS / ACTIONS ======
-    function handleLocalAction(text) {
+    // ====== SMART JARVIS COMMANDS / LOCAL ACTIONS ======
+    async function handleLocalAction(text) {
       const lower = text.toLowerCase();
+
+      // 1. Time & Date
+      if (lower.includes('time kya') || lower.includes('kya time') || lower === 'time') {
+        const now = new Date();
+        const t = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        return `Abhi ${t} baj rahe hain, Mr. Singh.`;
+      }
+      if (lower.includes('date kya') || lower.includes('aaj ki date') || lower.includes('aaj kya din')) {
+        const now = new Date();
+        const d = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        return `Aaj ${d} hai, Mr. Singh.`;
+      }
+
+      // 2. Live Battery Status
+      if (lower.includes('battery')) {
+        if (navigator.getBattery) {
+          try {
+            const bat = await navigator.getBattery();
+            const pct = Math.round(bat.level * 100);
+            const state = bat.charging ? 'charging par hai' : 'discharge ho rahi hai';
+            return `Aapke phone ki battery abhi ${pct} percent hai, aur ${state}.`;
+          } catch (_) {}
+        }
+        return 'Abhi battery status read nahi ho pa raha hai.';
+      }
+
+      // 3. Quick Notes (Save, Read, Clear)
+      if (lower.startsWith('note likho ') || lower.startsWith('save note ')) {
+        const note = text.replace(/^(note likho|save note)\s+/i, '').trim();
+        if (note) {
+          const notes = JSON.parse(localStorage.getItem('alina_notes') || '[]');
+          notes.push({ text: note, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) });
+          localStorage.setItem('alina_notes', JSON.stringify(notes));
+          return `Done Mr. Singh, maine note save kar liya hai: ${note}.`;
+        }
+      }
+      if (lower.includes('mere notes') || lower.includes('notes padho') || lower.includes('show notes')) {
+        const notes = JSON.parse(localStorage.getItem('alina_notes') || '[]');
+        if (notes.length === 0) return 'Abhi koi note save nahi hai, Mr. Singh.';
+        const list = notes.slice(-3).map((n, i) => `${i + 1}: ${n.text}`).join(', ');
+        return `Aapke last saved notes hain: ${list}.`;
+      }
+      if (lower.includes('notes clear') || lower.includes('delete notes')) {
+        localStorage.removeItem('alina_notes');
+        return 'Theek hai Mr. Singh, saare notes clear kar diye hain.';
+      }
+
+      // 4. Quick Calculator
+      if (lower.startsWith('calculate ') || lower.startsWith('hisab lagao ')) {
+        const expr = text.replace(/^(calculate|hisab lagao)\s+/i, '').replace(/x/gi, '*').replace(/[^0-9+\-*/().%\s]/g, '').trim();
+        if (expr) {
+          try {
+            const ans = Function(`"use strict"; return (${expr})`)();
+            if (isFinite(ans)) return `Iska jawab hai ${ans}, Mr. Singh.`;
+          } catch (_) {}
+        }
+      }
+
+      // 5. Apps & Search
       if (lower.includes('open youtube') || lower.includes('youtube kholo')) {
         window.open('https://www.youtube.com', '_blank');
         return 'Haan ji, YouTube khol rahi hoon.';
+      }
+      if (lower.includes('youtube par search') || lower.includes('youtube search')) {
+        const q = text.replace(/.*youtube (par )?search( karo)?\s*/i, '').trim();
+        if (q) {
+          window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank');
+          return `YouTube par ${q} search kar rahi hoon.`;
+        }
       }
       if (lower.includes('open whatsapp') || lower.includes('whatsapp kholo')) {
         window.open('https://wa.me/', '_blank');
@@ -880,6 +948,7 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
         window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
         return `Achha, Google par ${q} search kar rahi hoon.`;
       }
+
       return null;
     }
 
@@ -974,7 +1043,7 @@ CRITICAL RULES (MUST FOLLOW):
         window.saveMessageToCloud('user', text);
       }
 
-      const localReply = handleLocalAction(text);
+      const localReply = await handleLocalAction(text);
       if (localReply) {
         addMsg(localReply, 'ai');
         chatHistory.push({ role: 'model', text: localReply });
