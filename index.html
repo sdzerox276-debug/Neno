@@ -692,6 +692,73 @@
     let recognition = null;
     let lastStopAt = 0;
 
+    // ====== REAL-TIME VAD (VOICE ACTIVITY DETECTION) FOR AUTO-STOP ======
+    let vadStream = null;
+    let vadCtx = null;
+    let vadRaf = null;
+    let vadLoudFrames = 0;
+
+    async function startVAD() {
+      if (vadStream) return;
+      try {
+        vadStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        vadCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = vadCtx.createMediaStreamSource(vadStream);
+        const analyser = vadCtx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        // Sensitivity: agar speaker se apne aap ruk jaye toh 55 ko badha kar 65 ya 75 kar dena
+        const THRESHOLD = 55;
+
+        function checkVolume() {
+          if (!isMicActive) return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+
+          if (isSpeaking) {
+            if (avg > THRESHOLD) {
+              vadLoudFrames++;
+              if (vadLoudFrames >= 4) {
+                stopSpeaking(true);
+                vadLoudFrames = 0;
+              }
+            } else {
+              vadLoudFrames = 0;
+            }
+          } else {
+            vadLoudFrames = 0;
+          }
+          vadRaf = requestAnimationFrame(checkVolume);
+        }
+        checkVolume();
+      } catch (err) {
+        console.log("VAD mic error:", err);
+      }
+    }
+
+    function stopVAD() {
+      if (vadRaf) cancelAnimationFrame(vadRaf);
+      if (vadStream) {
+        vadStream.getTracks().forEach(t => t.stop());
+        vadStream = null;
+      }
+      if (vadCtx) {
+        vadCtx.close();
+        vadCtx = null;
+      }
+      vadLoudFrames = 0;
+    }
+
     let config = {
       provider: localStorage.getItem('alina_provider') || 'groq',
       apiKey: localStorage.getItem('alina_apiKey') || '',
@@ -779,7 +846,7 @@
 
     clearChatBtn.onclick = async () => {
       if (!confirm('Chat aur Cloud Memory clear karein?')) return;
-      stopSpeaking();
+      stopSpeaking(false);
       chat.innerHTML = '';
       chatHistory = [];
       if (typeof window.clearCloudChat === 'function') {
@@ -809,7 +876,6 @@
     // ====== NATURAL NEERJA VOICE (RENDER SERVER) ======
     async function speakText(text) {
       stopSpeaking(false);
-      // Clean markdown & emojis for natural speech
       const cleanText = text
         .replace(/[*_#`~]/g, '')
         .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
@@ -1004,7 +1070,7 @@ Rules:
       recognition = new SpeechRecognition();
       recognition.lang = 'hi-IN';
       recognition.continuous = true;
-      recognition.interimResults = true; // Instant detection for Stop/Ruko
+      recognition.interimResults = true;
 
       recognition.onstart = () => {
         if (!isSpeaking) setStatus('Sun rahi hoon, Mr. Singh...', true, false);
@@ -1046,7 +1112,7 @@ Rules:
       };
     }
 
-    micBtn.onclick = () => {
+    micBtn.onclick = async () => {
       if (!recognition) {
         alert('Is browser mein Speech Recognition support nahi hai. Chrome use karo.');
         return;
@@ -1055,9 +1121,11 @@ Rules:
       micBtn.classList.toggle('listening', isMicActive);
       if (isMicActive) {
         try { recognition.start(); } catch (_) {}
+        await startVAD(); // Live auto-interrupt ON
         setStatus('Sun rahi hoon, Mr. Singh...', true, false);
       } else {
         try { recognition.stop(); } catch (_) {}
+        stopVAD(); // Mic release
         stopSpeaking(false);
         setStatus('Tap mic & speak, Mr. Singh', false, false);
       }
