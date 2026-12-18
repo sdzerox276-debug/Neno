@@ -811,6 +811,7 @@
       stopSpeaking(false);
       const cleanText = text
         .replace(/[*_#`~]/g, '')
+        .replace(/\.{2,}/g, ', ')
         .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
         .replace(/\s+/g, ' ')
         .trim();
@@ -893,12 +894,12 @@
       }
 
       const systemPrompt = `Tum Alina ho, Mr. Singh ki friendly aur warm personal AI assistant.
-Aise baat karo jaise koi asli dost samne baithkar baat kar rahi ho — bilkul robot jaisi nahi.
+Aise baat karo jaise koi asli dost samne baithkar baat kar rahi ho, bilkul robot jaisi nahi.
 Rules:
 1. Chhote, natural Hinglish sentences likho.
-2. Jahan rukna ho wahan comma (,), dots (...), ya question mark (?) zaroor lagao taaki awaaz mein natural pause aaye.
+2. Jahan rukna ho wahan comma (,) ya question mark (?) lagao, zyada dots mat lagao.
 3. Emojis ya bullet points bilkul mat use karo, seedha bolne layak conversational text do.
-4. Shuru mein kabhi-kabhi natural words jaise "Haan ji", "Arre suniye", "Achha", "Theek hai" use karo.`;
+4. Shuru mein kabhi-kabhi natural words jaise "Haan ji", "Achha", "Theek hai" use karo.`;
 
       if (config.provider === 'groq') {
         const messages = [
@@ -958,7 +959,8 @@ Rules:
       if (!text) return;
 
       const lower = text.toLowerCase();
-      if (STOP_WORDS.some(w => lower === w || lower.includes(w))) {
+      const words = lower.split(/\s+/);
+      if (STOP_WORDS.some(w => lower === w || words.includes(w))) {
         stopSpeaking(fromMic);
         return;
       }
@@ -997,7 +999,7 @@ Rules:
       }
     }
 
-    // ====== CONTINUOUS MIC + INSTANT VOICE INTERRUPT ======
+    // ====== CONTINUOUS MIC + EXACT-WORD VOICE INTERRUPT ======
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
@@ -1015,9 +1017,10 @@ Rules:
         if (!transcript) return;
 
         const lower = transcript.toLowerCase();
+        const words = lower.split(/\s+/);
 
-        // 1. Instant Stop / Ruko check (even mid-word / interim)
-        if (STOP_WORDS.some(w => lower.includes(w))) {
+        // 1. Instant Stop / Ruko check (sirf exact words par, taaki beech mein na ruke)
+        if (STOP_WORDS.some(w => lower === w || words.includes(w))) {
           stopSpeaking(true);
           return;
         }
