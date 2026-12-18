@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Alina AI - Mr. Singh's Personal Assistant</title>
+  <title>Alina AI - Jarvis Mode | Mr. Singh</title>
   <style>
     * {
       margin: 0;
@@ -26,9 +26,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px;
-      background: rgba(18, 15, 12, 0.85);
-      border-bottom: 1px solid rgba(255, 179, 71, 0.18);
+      padding: 12px 14px;
+      background: rgba(18, 15, 12, 0.88);
+      border-bottom: 1px solid rgba(255, 179, 71, 0.22);
       backdrop-filter: blur(10px);
       z-index: 10;
     }
@@ -50,7 +50,12 @@
 
     .status-dot.error {
       background: #ff4d4d;
-      box-shadow: 0 0 10px #ff4d4d;
+      box-shadow: 0 0 12px #ff4d4d;
+    }
+
+    .status-dot.guard {
+      background: #2ecc71;
+      box-shadow: 0 0 10px #2ecc71;
     }
 
     .brand-text h1 {
@@ -68,21 +73,28 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       border: 1px solid rgba(255, 179, 71, 0.25);
       background: rgba(255, 179, 71, 0.08);
       color: #ffcf87;
-      font-size: 18px;
+      font-size: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .icon-btn.active {
+      background: rgba(46, 204, 113, 0.22);
+      border-color: rgba(46, 204, 113, 0.65);
+      color: #a3f7c4;
     }
 
     .icon-btn:active {
@@ -95,13 +107,13 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px 0 6px;
+      padding: 8px 0 4px;
       flex-shrink: 0;
     }
 
     #blackhole {
-      width: 240px;
-      height: 200px;
+      width: 230px;
+      height: 185px;
       display: block;
     }
 
@@ -216,6 +228,16 @@
       padding: 6px 12px;
       border-radius: 999px;
       cursor: default;
+    }
+
+    .msg.alert {
+      align-self: center;
+      background: rgba(150, 24, 24, 0.42);
+      border: 1px solid rgba(255, 92, 92, 0.75);
+      color: #ffd4d4;
+      font-size: 13px;
+      max-width: 94%;
+      box-shadow: 0 0 14px rgba(255, 77, 77, 0.25);
     }
 
     .msg.error {
@@ -430,44 +452,44 @@
 
   <header>
     <div class="brand">
-      <div class="status-dot" id="statusDot"></div>
+      <div class="status-dot guard" id="statusDot"></div>
       <div class="brand-text">
         <h1>Alina AI</h1>
-        <p>Mr. Singh's Personal Assistant</p>
+        <p id="subTitle">Jarvis Defense Mode Active</p>
       </div>
     </div>
     <div class="header-actions">
+      <button class="icon-btn" id="wakeToggleBtn" title="Wake Word Mode (Alina)">👂</button>
       <button class="icon-btn" id="clearChatBtn" title="Clear Chat & Memory">🗑️</button>
       <button class="icon-btn" id="openSettings" title="Settings">⚙️</button>
     </div>
   </header>
 
   <section class="orb-section">
-    <canvas id="blackhole" width="480" height="400"></canvas>
+    <canvas id="blackhole" width="480" height="370"></canvas>
     <div class="status-row">
       <div class="wave" id="waveL"><span></span><span></span><span></span></div>
-      <div id="statusText">Tap mic &amp; speak, Mr. Singh</div>
+      <div id="statusText">Jarvis System Online, Mr. Singh</div>
       <button class="stop-voice-btn" id="stopVoiceBtn" title="Stop Voice">⏹️ Stop</button>
       <div class="wave" id="waveR"><span></span><span></span><span></span></div>
     </div>
   </section>
 
   <main id="chat">
-    <div class="msg ai">Namaste Mr. Singh! Main Alina hoon.
-Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type karke koi bhi kaam boliye.</div>
+    <div class="msg ai">Jarvis systems online, Mr. Singh. Main Alina hoon. Battery alerts, network monitor aur scam link scanner active hain. Bolkar ya type karke command dijiye.</div>
   </main>
 
   <div class="quick-actions">
+    <button class="chip" onclick="quickCmd('security check')">🛡️ Security Check</button>
     <button class="chip" onclick="quickCmd('time kya hua')">🕒 Time</button>
     <button class="chip" onclick="quickCmd('battery kitni hai')">🔋 Battery</button>
     <button class="chip" onclick="quickCmd('mere notes padho')">📝 Notes</button>
     <button class="chip" onclick="quickCmd('open youtube')">▶️ YouTube</button>
     <button class="chip" onclick="quickCmd('open whatsapp')">💬 WhatsApp</button>
-    <button class="chip" onclick="quickCmd('Ek accha motivation quote sunao')">✨ Quote</button>
   </div>
 
   <div class="input-bar">
-    <input type="text" id="userInput" placeholder="Type or tap mic..." />
+    <input type="text" id="userInput" placeholder="Command ya koi suspicious link paste karo..." />
     <button class="send-btn" id="sendBtn" title="Send">➤</button>
     <button class="mic-btn" id="micBtn" title="Speak">🎤</button>
   </div>
@@ -476,7 +498,7 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
 
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal">
-      <h2>⚙️ Alina AI Settings</h2>
+      <h2>⚙️ Alina Jarvis Settings</h2>
 
       <div class="field">
         <label>AI Provider</label>
@@ -499,6 +521,11 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       <div class="toggle-row">
         <span>Voice Reply on Mic Only</span>
         <input type="checkbox" id="voiceToggle" checked />
+      </div>
+
+      <div class="toggle-row">
+        <span>Wake Word Mode ("Alina" bolkar bulao)</span>
+        <input type="checkbox" id="wakeModeToggle" />
       </div>
 
       <div class="modal-actions">
@@ -575,6 +602,12 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
     // ====== LIVE RENDER NEERJA VOICE SERVER ======
     const TTS_URL = "https://alina-voice-u48t.onrender.com/speak";
     const STOP_WORDS = ['ruko', 'stop', 'chup', 'band karo', 'bas', 'रुको', 'स्टॉप', 'चुप', 'बंद करो', 'बस'];
+    const WAKE_WORDS = ['alina', 'aleena', 'अलीना', 'एलीना'];
+    const SCAM_PATTERNS = [
+      /\.apk\b/i, /bit\.ly/i, /tinyurl/i, /kyc\s*(update|pending|block)/i,
+      /account\s*(blocked|suspended|freeze)/i, /claim\s*(reward|prize|cashback)/i,
+      /lottery/i, /refund\s*link/i, /share\s*otp/i, /anydesk/i, /teamviewer/i
+    ];
 
     // ====== BLACKHOLE CANVAS ANIMATION ======
     const canvas = document.getElementById('blackhole');
@@ -601,13 +634,13 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
         ctx.fill();
       }
 
-      const halo = ctx.createRadialGradient(cx, cy, 55, cx, cy, 145);
+      const halo = ctx.createRadialGradient(cx, cy, 50, cx, cy, 140);
       halo.addColorStop(0, 'rgba(255, 179, 71, 0.85)');
       halo.addColorStop(0.35, 'rgba(230, 126, 34, 0.35)');
       halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(cx, cy, 145, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 140, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.save();
@@ -615,8 +648,8 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       ctx.rotate(-0.18);
       for (let i = 0; i < 90; i++) {
         const theta = angle + (i * Math.PI * 2) / 90;
-        const rx = 105 + Math.sin(theta * 3 + angle) * 14;
-        const ry = 24 + Math.cos(theta * 2) * 4;
+        const rx = 100 + Math.sin(theta * 3 + angle) * 14;
+        const ry = 22 + Math.cos(theta * 2) * 4;
         const px = Math.cos(theta) * rx;
         const py = Math.sin(theta) * ry;
         if (Math.sin(theta) < 0) {
@@ -630,13 +663,13 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
 
       ctx.fillStyle = '#050404';
       ctx.beginPath();
-      ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 58, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = 'rgba(255, 224, 160, 0.9)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, 64, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 60, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.save();
@@ -645,13 +678,13 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       ctx.strokeStyle = 'rgba(255, 232, 184, 0.85)';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 118, 22, 0, 0, Math.PI);
+      ctx.ellipse(0, 0, 114, 20, 0, 0, Math.PI);
       ctx.stroke();
 
       for (let i = 0; i < 90; i++) {
         const theta = angle + (i * Math.PI * 2) / 90;
-        const rx = 105 + Math.sin(theta * 3 + angle) * 14;
-        const ry = 24 + Math.cos(theta * 2) * 4;
+        const rx = 100 + Math.sin(theta * 3 + angle) * 14;
+        const ry = 22 + Math.cos(theta * 2) * 4;
         const px = Math.cos(theta) * rx;
         const py = Math.sin(theta) * ry;
         if (Math.sin(theta) >= 0) {
@@ -673,9 +706,11 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
     const userInput = document.getElementById('userInput');
     const sendBtn = document.getElementById('sendBtn');
     const micBtn = document.getElementById('micBtn');
+    const wakeToggleBtn = document.getElementById('wakeToggleBtn');
     const stopVoiceBtn = document.getElementById('stopVoiceBtn');
     const clearChatBtn = document.getElementById('clearChatBtn');
     const statusText = document.getElementById('statusText');
+    const subTitle = document.getElementById('subTitle');
     const statusDot = document.getElementById('statusDot');
     const waveL = document.getElementById('waveL');
     const waveR = document.getElementById('waveR');
@@ -686,6 +721,7 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
     const apiKeyInput = document.getElementById('apiKeyInput');
     const modelInput = document.getElementById('modelInput');
     const voiceToggle = document.getElementById('voiceToggle');
+    const wakeModeToggle = document.getElementById('wakeModeToggle');
 
     let chatHistory = [];
     let currentAudio = null;
@@ -698,21 +734,32 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       provider: localStorage.getItem('alina_provider') || 'groq',
       apiKey: localStorage.getItem('alina_apiKey') || '',
       model: localStorage.getItem('alina_model') || 'openai/gpt-oss-120b',
-      voice: localStorage.getItem('alina_voice') !== 'false'
+      voice: localStorage.getItem('alina_voice') !== 'false',
+      wakeMode: localStorage.getItem('alina_wakeMode') === 'true'
+    };
+
+    function syncWakeUI() {
+      wakeToggleBtn.classList.toggle('active', config.wakeMode);
+      wakeModeToggle.checked = config.wakeMode;
+      subTitle.textContent = config.wakeMode ? 'Wake Word: "Alina" Active' : 'Jarvis Defense Mode Active';
+    }
+    syncWakeUI();
+
+    wakeToggleBtn.onclick = () => {
+      config.wakeMode = !config.wakeMode;
+      localStorage.setItem('alina_wakeMode', String(config.wakeMode));
+      syncWakeUI();
+      showToast(config.wakeMode ? 'Wake Word "Alina" ON' : 'Wake Word OFF (Direct Mic)');
     };
 
     function showToast(msg = 'Copied!') {
       toast.textContent = msg;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 1400);
+      setTimeout(() => toast.classList.remove('show'), 1600);
     }
 
     providerSelect.addEventListener('change', () => {
-      if (providerSelect.value === 'groq') {
-        modelInput.value = 'openai/gpt-oss-120b';
-      } else {
-        modelInput.value = 'gemini-2.0-flash';
-      }
+      modelInput.value = providerSelect.value === 'groq' ? 'openai/gpt-oss-120b' : 'gemini-2.0-flash';
     });
 
     document.getElementById('openSettings').onclick = () => {
@@ -720,32 +767,35 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       apiKeyInput.value = config.apiKey;
       modelInput.value = config.model;
       voiceToggle.checked = config.voice;
+      wakeModeToggle.checked = config.wakeMode;
       settingsModal.classList.add('open');
     };
 
-    document.getElementById('closeSettings').onclick = () => {
-      settingsModal.classList.remove('open');
-    };
+    document.getElementById('closeSettings').onclick = () => settingsModal.classList.remove('open');
 
     document.getElementById('saveSettings').onclick = () => {
       config.provider = providerSelect.value;
       config.apiKey = apiKeyInput.value.trim();
       config.model = modelInput.value.trim() || (config.provider === 'groq' ? 'openai/gpt-oss-120b' : 'gemini-2.0-flash');
       config.voice = voiceToggle.checked;
+      config.wakeMode = wakeModeToggle.checked;
 
       localStorage.setItem('alina_provider', config.provider);
       localStorage.setItem('alina_apiKey', config.apiKey);
       localStorage.setItem('alina_model', config.model);
       localStorage.setItem('alina_voice', String(config.voice));
+      localStorage.setItem('alina_wakeMode', String(config.wakeMode));
 
+      syncWakeUI();
       settingsModal.classList.remove('open');
-      setStatus('Ready, Mr. Singh', false, false);
+      setStatus('Jarvis Ready, Mr. Singh', false, false);
       addMsg(`Settings saved (${config.provider.toUpperCase()} - ${config.model}).`, 'system');
     };
 
     function setStatus(text, active = false, isError = false) {
       statusText.textContent = text;
       statusDot.classList.toggle('error', isError);
+      statusDot.classList.toggle('guard', !isError && !active);
       waveL.classList.toggle('active', active);
       waveR.classList.toggle('active', active);
       speed = active ? 0.045 : 0.012;
@@ -755,10 +805,8 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       const div = document.createElement('div');
       div.className = `msg ${type}`;
       div.textContent = text;
-      if (type === 'ai' || type === 'user') {
-        div.onclick = () => {
-          navigator.clipboard?.writeText(text).then(() => showToast('Copied!'));
-        };
+      if (type === 'ai' || type === 'user' || type === 'alert') {
+        div.onclick = () => navigator.clipboard?.writeText(text).then(() => showToast('Copied!'));
       }
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
@@ -784,9 +832,7 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       stopSpeaking(false);
       chat.innerHTML = '';
       chatHistory = [];
-      if (typeof window.clearCloudChat === 'function') {
-        await window.clearCloudChat();
-      }
+      if (typeof window.clearCloudChat === 'function') await window.clearCloudChat();
       addMsg('Chat & memory cleared, Mr. Singh.', 'system');
     };
 
@@ -797,13 +843,11 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
         currentAudio.currentTime = 0;
         currentAudio = null;
       }
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       isSpeaking = false;
       if (fromVoice) lastStopAt = Date.now();
       stopVoiceBtn.classList.remove('visible');
-      setStatus(isMicActive ? 'Sun rahi hoon, Mr. Singh...' : 'Tap mic & speak, Mr. Singh', isMicActive, false);
+      setStatus(isMicActive ? (config.wakeMode ? 'Say "Alina"...' : 'Sun rahi hoon, Mr. Singh...') : 'Jarvis Ready, Mr. Singh', isMicActive, false);
     }
 
     stopVoiceBtn.onclick = () => stopSpeaking(false);
@@ -847,7 +891,7 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
           if (currentAudio === audio) currentAudio = null;
           isSpeaking = false;
           stopVoiceBtn.classList.remove('visible');
-          setStatus(isMicActive ? 'Sun rahi hoon, Mr. Singh...' : 'Tap mic & speak, Mr. Singh', isMicActive, false);
+          setStatus(isMicActive ? (config.wakeMode ? 'Say "Alina"...' : 'Sun rahi hoon, Mr. Singh...') : 'Jarvis Ready, Mr. Singh', isMicActive, false);
         };
 
         audio.onerror = () => {
@@ -866,87 +910,149 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       }
     }
 
-    // ====== SMART JARVIS COMMANDS / LOCAL ACTIONS ======
+    // ====== JARVIS PROACTIVE ALERT ENGINE ======
+    let lowBatAlerted = false;
+    async function initJarvisAlerts() {
+      if (navigator.getBattery) {
+        try {
+          const bat = await navigator.getBattery();
+          const checkBattery = () => {
+            const pct = Math.round(bat.level * 100);
+            if (pct <= 20 && !bat.charging && !lowBatAlerted) {
+              lowBatAlerted = true;
+              const msg = `Alert Mr. Singh! Aapke phone ki battery sirf ${pct} percent bachi hai, charger laga lijiye.`;
+              addMsg(msg, 'alert');
+              speakText(msg);
+            } else if (pct > 25 || bat.charging) {
+              lowBatAlerted = false;
+            }
+          };
+          bat.addEventListener('levelchange', checkBattery);
+          bat.addEventListener('chargingchange', checkBattery);
+          checkBattery();
+        } catch (_) {}
+      }
+
+      window.addEventListener('offline', () => {
+        addMsg('Warning Mr. Singh! Internet connection disconnect ho gaya hai.', 'alert');
+        setStatus('Offline!', false, true);
+      });
+
+      window.addEventListener('online', () => {
+        const msg = 'Mr. Singh, internet connection wapas aa gaya hai. System online hai.';
+        addMsg(msg, 'system');
+        speakText(msg);
+      });
+    }
+    initJarvisAlerts();
+
+    // ====== SMART JARVIS COMMANDS (HINDI + ENGLISH + SECURITY) ======
     async function handleLocalAction(text) {
       const lower = text.toLowerCase();
 
-      // 1. Time & Date
-      if (lower.includes('time kya') || lower.includes('kya time') || lower === 'time') {
-        const now = new Date();
-        const t = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        return `Abhi ${t} baj rahe hain, Mr. Singh.`;
-      }
-      if (lower.includes('date kya') || lower.includes('aaj ki date') || lower.includes('aaj kya din')) {
-        const now = new Date();
-        const d = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-        return `Aaj ${d} hai, Mr. Singh.`;
+      // 0. Proactive Scam / Phishing Link Scanner
+      if (SCAM_PATTERNS.some(rx => rx.test(text))) {
+        return {
+          type: 'alert',
+          text: 'Warning Mr. Singh! Is message ya link mein scam aur hacking ka risk lag raha hai. Is par click mat kijiye, koi APK install mat kijiye, aur kisi ke saath OTP share mat kijiye.'
+        };
       }
 
-      // 2. Live Battery Status
-      if (lower.includes('battery')) {
+      // 1. Emergency Hack Defense Mode
+      if (
+        lower.includes('phone hack') || lower.includes('hack ho gaya') ||
+        lower.includes('security check') || lower.includes('हैक')
+      ) {
+        return {
+          type: 'alert',
+          text: 'Mr. Singh, ghabraiye mat. Sabse pehle apne phone ka mobile data aur Wi-Fi band kijiye. Uske baad kisi safe device se Google aur bank passwords badaliye, unknown apps aur unki Accessibility permission turant hata dijiye. Agar bank ya UPI fraud ka shak ho toh turant 1930 par call kijiye.'
+        };
+      }
+
+      // 2. Time & Date (Hindi + English)
+      if (
+        lower.includes('time') || lower.includes('टाइम') ||
+        lower.includes('समय') || lower.includes('बजे') || lower.includes('samay')
+      ) {
+        const now = new Date();
+        const t = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        return { type: 'ai', text: `Abhi ${t} baj rahe hain, Mr. Singh.` };
+      }
+      if (
+        lower.includes('date') || lower.includes('डेट') ||
+        lower.includes('तारीख') || lower.includes('tarikh') ||
+        lower.includes('aaj kya din') || lower.includes('आज क्या दिन')
+      ) {
+        const now = new Date();
+        const d = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        return { type: 'ai', text: `Aaj ${d} hai, Mr. Singh.` };
+      }
+
+      // 3. Live Battery Status
+      if (lower.includes('battery') || lower.includes('बैटरी') || lower.includes('charge') || lower.includes('चार्ज')) {
         if (navigator.getBattery) {
           try {
             const bat = await navigator.getBattery();
             const pct = Math.round(bat.level * 100);
             const state = bat.charging ? 'charging par hai' : 'discharge ho rahi hai';
-            return `Aapke phone ki battery abhi ${pct} percent hai, aur ${state}.`;
+            return { type: 'ai', text: `Aapke phone ki battery abhi ${pct} percent hai, aur ${state}.` };
           } catch (_) {}
         }
-        return 'Abhi battery status read nahi ho pa raha hai.';
+        return { type: 'ai', text: 'Abhi battery status read nahi ho pa raha hai.' };
       }
 
-      // 3. Quick Notes (Save, Read, Clear)
+      // 4. Quick Notes (Save, Read, Clear)
       if (lower.startsWith('note likho ') || lower.startsWith('save note ')) {
         const note = text.replace(/^(note likho|save note)\s+/i, '').trim();
         if (note) {
           const notes = JSON.parse(localStorage.getItem('alina_notes') || '[]');
           notes.push({ text: note, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) });
           localStorage.setItem('alina_notes', JSON.stringify(notes));
-          return `Done Mr. Singh, maine note save kar liya hai: ${note}.`;
+          return { type: 'ai', text: `Done Mr. Singh, maine note save kar liya hai: ${note}.` };
         }
       }
       if (lower.includes('mere notes') || lower.includes('notes padho') || lower.includes('show notes')) {
         const notes = JSON.parse(localStorage.getItem('alina_notes') || '[]');
-        if (notes.length === 0) return 'Abhi koi note save nahi hai, Mr. Singh.';
+        if (notes.length === 0) return { type: 'ai', text: 'Abhi koi note save nahi hai, Mr. Singh.' };
         const list = notes.slice(-3).map((n, i) => `${i + 1}: ${n.text}`).join(', ');
-        return `Aapke last saved notes hain: ${list}.`;
+        return { type: 'ai', text: `Aapke last saved notes hain: ${list}.` };
       }
       if (lower.includes('notes clear') || lower.includes('delete notes')) {
         localStorage.removeItem('alina_notes');
-        return 'Theek hai Mr. Singh, saare notes clear kar diye hain.';
+        return { type: 'ai', text: 'Theek hai Mr. Singh, saare notes clear kar diye hain.' };
       }
 
-      // 4. Quick Calculator
+      // 5. Quick Calculator
       if (lower.startsWith('calculate ') || lower.startsWith('hisab lagao ')) {
         const expr = text.replace(/^(calculate|hisab lagao)\s+/i, '').replace(/x/gi, '*').replace(/[^0-9+\-*/().%\s]/g, '').trim();
         if (expr) {
           try {
             const ans = Function(`"use strict"; return (${expr})`)();
-            if (isFinite(ans)) return `Iska jawab hai ${ans}, Mr. Singh.`;
+            if (isFinite(ans)) return { type: 'ai', text: `Iska jawab hai ${ans}, Mr. Singh.` };
           } catch (_) {}
         }
       }
 
-      // 5. Apps & Search
+      // 6. Apps & Search
       if (lower.includes('open youtube') || lower.includes('youtube kholo')) {
         window.open('https://www.youtube.com', '_blank');
-        return 'Haan ji, YouTube khol rahi hoon.';
+        return { type: 'ai', text: 'Haan ji, YouTube khol rahi hoon.' };
       }
       if (lower.includes('youtube par search') || lower.includes('youtube search')) {
         const q = text.replace(/.*youtube (par )?search( karo)?\s*/i, '').trim();
         if (q) {
           window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank');
-          return `YouTube par ${q} search kar rahi hoon.`;
+          return { type: 'ai', text: `YouTube par ${q} search kar rahi hoon.` };
         }
       }
       if (lower.includes('open whatsapp') || lower.includes('whatsapp kholo')) {
         window.open('https://wa.me/', '_blank');
-        return 'Theek hai, WhatsApp khol rahi hoon.';
+        return { type: 'ai', text: 'Theek hai, WhatsApp khol rahi hoon.' };
       }
       if (lower.startsWith('google search ')) {
         const q = text.slice(14).trim();
         window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
-        return `Achha, Google par ${q} search kar rahi hoon.`;
+        return { type: 'ai', text: `Achha, Google par ${q} search kar rahi hoon.` };
       }
 
       return null;
@@ -956,22 +1062,20 @@ Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type k
       handleUserMessage(cmd, false);
     };
 
-    // ====== AI PROVIDER CALL (STRICT ROMAN HINGLISH) ======
+    // ====== AI PROVIDER CALL (STRICT ROMAN HINGLISH + CYBER DEFENSE) ======
     async function callAI(userText) {
       if (!config.apiKey) {
         throw new Error('API key set nahi hai! Upar Settings mein Groq ya Gemini key daalein.');
       }
 
-      const systemPrompt = `Tum Alina ho, Mr. Singh ki friendly aur smart personal AI assistant.
+      const systemPrompt = `Tum Alina ho, Mr. Singh ki Jarvis-style personal AI assistant aur Cybersecurity Defense Advisor.
 Tum voice se baat karti ho aur Mr. Singh ki awaaz sunti ho.
 
-CRITICAL RULES (MUST FOLLOW):
+CRITICAL RULES:
 1. SIRF English alphabet (Roman Hinglish) mein likho. Devanagari / Hindi script (jaise: मैं, हूँ, आपका) BILKUL use mat karo!
-   - Sahi: "Haan ji, main Alina hoon. Bataiye aaj kya karna hai?"
-   - Galat: "मैं Alina हूँ।"
-2. Kabhi mat bolo ki tum "OpenAI ka model ho", "text mein baat karti ho", "awaaz sun nahi sakti", ya "internet se real-time data nahi leti".
-3. Chhote, natural aur friendly sentences (1-3 lines) mein seedha jawab do.
-4. Emojis ya bullet points bilkul mat lagao, sirf bolne layak text do.`;
+2. Kabhi mat bolo ki tum "OpenAI ka model ho", "text mein baat karti ho", ya "awaaz sun nahi sakti".
+3. Chhote, natural aur sharp Jarvis-style sentences (1-3 lines) mein seedha jawab do. Emojis ya bullet points mat lagao.
+4. Agar koi scam, phishing, hacking ya phone security ka sawal ho toh turant clear defensive steps do.`;
 
       if (config.provider === 'groq') {
         const messages = [
@@ -1027,7 +1131,7 @@ CRITICAL RULES (MUST FOLLOW):
 
     // ====== HANDLE USER MESSAGE ======
     async function handleUserMessage(rawText, fromMic = false) {
-      const text = rawText.trim();
+      let text = rawText.trim();
       if (!text) return;
 
       const lower = text.toLowerCase();
@@ -1039,15 +1143,15 @@ CRITICAL RULES (MUST FOLLOW):
 
       addMsg(text, 'user');
       chatHistory.push({ role: 'user', text });
-      if (typeof window.saveMessageToCloud === 'function') {
-        window.saveMessageToCloud('user', text);
-      }
+      if (typeof window.saveMessageToCloud === 'function') window.saveMessageToCloud('user', text);
 
-      const localReply = await handleLocalAction(text);
-      if (localReply) {
-        addMsg(localReply, 'ai');
-        chatHistory.push({ role: 'model', text: localReply });
-        if (!config.voice || fromMic) await speakText(localReply);
+      const localAction = await handleLocalAction(text);
+      if (localAction) {
+        addMsg(localAction.text, localAction.type);
+        chatHistory.push({ role: 'model', text: localAction.text });
+        if (!config.voice || fromMic || localAction.type === 'alert') {
+          await speakText(localAction.text);
+        }
         return;
       }
 
@@ -1056,14 +1160,12 @@ CRITICAL RULES (MUST FOLLOW):
         const reply = await callAI(text);
         addMsg(reply, 'ai');
         chatHistory.push({ role: 'model', text: reply });
-        if (typeof window.saveMessageToCloud === 'function') {
-          window.saveMessageToCloud('model', reply);
-        }
+        if (typeof window.saveMessageToCloud === 'function') window.saveMessageToCloud('model', reply);
 
         if (!config.voice || fromMic) {
           await speakText(reply);
         } else {
-          setStatus('Ready, Mr. Singh', false, false);
+          setStatus('Jarvis Ready, Mr. Singh', false, false);
         }
       } catch (err) {
         addMsg(err.message, 'error');
@@ -1071,7 +1173,7 @@ CRITICAL RULES (MUST FOLLOW):
       }
     }
 
-    // ====== CONTINUOUS MIC + EXACT-WORD VOICE INTERRUPT ======
+    // ====== CONTINUOUS MIC + WAKE WORD ("ALINA") + STOP INTERRUPT ======
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
@@ -1080,7 +1182,7 @@ CRITICAL RULES (MUST FOLLOW):
       recognition.interimResults = true;
 
       recognition.onstart = () => {
-        if (!isSpeaking) setStatus('Sun rahi hoon, Mr. Singh...', true, false);
+        if (!isSpeaking) setStatus(config.wakeMode ? 'Say "Alina"...' : 'Sun rahi hoon, Mr. Singh...', true, false);
       };
 
       recognition.onresult = (event) => {
@@ -1098,14 +1200,18 @@ CRITICAL RULES (MUST FOLLOW):
 
         if (isSpeaking) return;
         if (Date.now() - lastStopAt < 800) return;
-
         if (!last.isFinal) return;
+
+        // Wake Word Filter (agar ON hai toh sirf "Alina" sunne par hi reply degi)
+        if (config.wakeMode) {
+          const hasWake = WAKE_WORDS.some(w => lower.includes(w));
+          if (!hasWake) return;
+        }
+
         handleUserMessage(transcript, true);
       };
 
-      recognition.onerror = (e) => {
-        console.log('Mic error:', e.error);
-      };
+      recognition.onerror = (e) => console.log('Mic error:', e.error);
 
       recognition.onend = () => {
         if (isMicActive) {
@@ -1125,11 +1231,11 @@ CRITICAL RULES (MUST FOLLOW):
       micBtn.classList.toggle('listening', isMicActive);
       if (isMicActive) {
         try { recognition.start(); } catch (_) {}
-        setStatus('Sun rahi hoon, Mr. Singh...', true, false);
+        setStatus(config.wakeMode ? 'Say "Alina"...' : 'Sun rahi hoon, Mr. Singh...', true, false);
       } else {
         try { recognition.stop(); } catch (_) {}
         stopSpeaking(false);
-        setStatus('Tap mic & speak, Mr. Singh', false, false);
+        setStatus('Jarvis Ready, Mr. Singh', false, false);
       }
     };
 
