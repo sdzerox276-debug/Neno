@@ -454,7 +454,7 @@
 
   <main id="chat">
     <div class="msg ai">Namaste Mr. Singh! Main Alina hoon.
-⚙️ Settings mein apni Groq (`gsk_...`) ya Gemini API key save kar lijiye, phir bolkar ya type karke koi bhi kaam boliye.</div>
+Settings mein apni Groq ya Gemini API key save kar lijiye, phir bolkar ya type karke koi bhi kaam boliye.</div>
   </main>
 
   <div class="quick-actions">
@@ -485,7 +485,7 @@
       </div>
 
       <div class="field">
-        <label>API Key (`gsk_...` for Groq / `AIza...` for Gemini)</label>
+        <label>API Key (gsk_... for Groq / AIza... for Gemini)</label>
         <input type="password" id="apiKeyInput" placeholder="Paste your API key here" />
       </div>
 
@@ -887,19 +887,22 @@
       handleUserMessage(cmd, false);
     };
 
-    // ====== AI PROVIDER CALL (NATURAL CONVERSATIONAL STYLE) ======
+    // ====== AI PROVIDER CALL (STRICT ROMAN HINGLISH) ======
     async function callAI(userText) {
       if (!config.apiKey) {
-        throw new Error('API key set nahi hai! Upar ⚙️ Settings mein Groq ya Gemini key daalein.');
+        throw new Error('API key set nahi hai! Upar Settings mein Groq ya Gemini key daalein.');
       }
 
-      const systemPrompt = `Tum Alina ho, Mr. Singh ki friendly aur warm personal AI assistant.
-Aise baat karo jaise koi asli dost samne baithkar baat kar rahi ho, bilkul robot jaisi nahi.
-Rules:
-1. Chhote, natural Hinglish sentences likho.
-2. Jahan rukna ho wahan comma (,) ya question mark (?) lagao, zyada dots mat lagao.
-3. Emojis ya bullet points bilkul mat use karo, seedha bolne layak conversational text do.
-4. Shuru mein kabhi-kabhi natural words jaise "Haan ji", "Achha", "Theek hai" use karo.`;
+      const systemPrompt = `Tum Alina ho, Mr. Singh ki friendly aur smart personal AI assistant.
+Tum voice se baat karti ho aur Mr. Singh ki awaaz sunti ho.
+
+CRITICAL RULES (MUST FOLLOW):
+1. SIRF English alphabet (Roman Hinglish) mein likho. Devanagari / Hindi script (jaise: मैं, हूँ, आपका) BILKUL use mat karo!
+   - Sahi: "Haan ji, main Alina hoon. Bataiye aaj kya karna hai?"
+   - Galat: "मैं Alina हूँ।"
+2. Kabhi mat bolo ki tum "OpenAI ka model ho", "text mein baat karti ho", "awaaz sun nahi sakti", ya "internet se real-time data nahi leti".
+3. Chhote, natural aur friendly sentences (1-3 lines) mein seedha jawab do.
+4. Emojis ya bullet points bilkul mat lagao, sirf bolne layak text do.`;
 
       if (config.provider === 'groq') {
         const messages = [
@@ -1019,16 +1022,12 @@ Rules:
         const lower = transcript.toLowerCase();
         const words = lower.split(/\s+/);
 
-        // 1. Instant Stop / Ruko check (sirf exact words par, taaki beech mein na ruke)
         if (STOP_WORDS.some(w => lower === w || words.includes(w))) {
           stopSpeaking(true);
           return;
         }
 
-        // 2. Ignore normal echo while Alina is speaking
         if (isSpeaking) return;
-
-        // 3. Avoid duplicate final event right after voice stop
         if (Date.now() - lastStopAt < 800) return;
 
         if (!last.isFinal) return;
